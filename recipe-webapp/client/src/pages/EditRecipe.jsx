@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { updateRecipe } from "../api/recipes";
+import RecipeController from "../mvc/controllers/RecipeController";
 
 export default function EditRecipe({ recipe, onRecipeUpdated }) {
   const [formData, setFormData] = useState({
@@ -114,7 +114,7 @@ export default function EditRecipe({ recipe, onRecipeUpdated }) {
 
       console.log("Updating recipe with payload:", { ...payload, image: image ? "base64 image" : null });
 
-      const updatedRecipe = await updateRecipe(recipe.id, payload);
+      const updatedRecipe = await RecipeController.update(recipe.id, payload);
       
       console.log("Recipe updated successfully:", updatedRecipe);
 

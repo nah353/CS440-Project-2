@@ -8,8 +8,8 @@ import AddRecipe from "./pages/AddRecipe";
 import EditRecipe from "./pages/EditRecipe";
 import Auth from "./pages/Auth";
 import Account from "./pages/Account";
-import { fetchRecipes, deleteRecipe } from "./api/recipes";
-import { getCurrentUser, logoutUser } from "./api/auth";
+import RecipeController from "./mvc/controllers/RecipeController";
+import AuthController from "./mvc/controllers/AuthController";
 import { getAuthToken, setAuthToken } from "./api/client";
 import "./styles/app.css";
 
@@ -42,7 +42,7 @@ function App() {
     }
 
     try {
-      const data = await getCurrentUser();
+      const data = await AuthController.getCurrentUser();
       setCurrentUser(data.user);
     } catch (error) {
       console.warn("Session restore failed:", error);
@@ -55,7 +55,7 @@ function App() {
   const loadRecipes = async () => {
     setLoading(true);
     try {
-      const data = await fetchRecipes();
+      const data = await RecipeController.fetchAll();
       setRecipes(data);
     } catch (error) {
       console.error("Failed to load recipes:", error);
@@ -79,7 +79,7 @@ function App() {
 
   const handleLogout = async () => {
     try {
-      await logoutUser();
+      await AuthController.logout();
     } catch (error) {
       console.warn("Logout request failed:", error);
     }
@@ -120,7 +120,7 @@ function App() {
 
   const handleDeleteRecipe = async (id) => {
     try {
-      await deleteRecipe(id);
+      await RecipeController.delete(id);
       console.log("Recipe deleted:", id);
       // Remove from list
       setRecipes(recipes.filter(r => r.id !== id));
@@ -191,7 +191,7 @@ function App() {
             {loading && <p style={{ textAlign: 'center' }}>Loading recipes...</p>}
             {recipes.length === 0 && !loading && (
               <p style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-                No recipes yet. Start by adding one or scanning a food image!
+                No recipes yet. Start by adding one or scanning a recipe video!
               </p>
             )}
             {filteredRecipes.length === 0 && isSearching && (

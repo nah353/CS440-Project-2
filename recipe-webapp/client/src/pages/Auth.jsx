@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { loginUser, registerUser } from "../api/auth";
-import { setAuthToken } from "../api/client";
+import AuthController from "../mvc/controllers/AuthController";
 
 export default function Auth({ onAuthenticated }) {
   const [mode, setMode] = useState("login");
@@ -24,8 +23,7 @@ export default function Auth({ onAuthenticated }) {
     setLoading(true);
     try {
       const payload = { username: normalizedUsername, password };
-      const result = isLogin ? await loginUser(payload) : await registerUser(payload);
-      setAuthToken(result.token);
+      const result = isLogin ? await AuthController.login(payload) : await AuthController.register(payload);
       onAuthenticated?.(result.user);
       setPassword("");
     } catch (err) {
