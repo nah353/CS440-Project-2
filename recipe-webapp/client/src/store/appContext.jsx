@@ -1,128 +1,80 @@
+import React, { useState } from 'react';
+import { useAppContext } from '../store/appContext';
+import { RecipeService } from '../services/recipeService';
+
 /**
- * App Store Context - State Management Layer (Client)
- * Manages global application state (recipes, currentUser, etc.)
+ * AddRecipe Page - Presentation Layer
+ * Uses AppContext and RecipeService to create new recipes.
  */
-import React, { createContext, useState, useCallback } from "react";
-import { RecipeService } from "../services/recipeService";
-import { AuthService } from "../services/authService";
+const AddRecipe = () => {
+  // Use your custom hook to get everything from the Store
+  const { currentUser, addRecipe, setPage } = useAppContext();
+  
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    ingredients: '', 
+    instructions: ''
+  });
 
-export const AppContext = createContext();
-
-export function AppProvider({ children }) {
-  const [recipes, setRecipes] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [selectedRecipe, setSelectedRecipe] = useState(null);
-  const [editingRecipe, setEditingRecipe] = useState(null);
-  const [page, setPage] = useState("home");
-  const [searchQuery, setSearchQuery] = useState("");
-
-  // Recipe operations
-  const loadRecipes = useCallback(async () => {
-    setLoading(true);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     try {
-      const data = await RecipeService.listRecipes();
-      setRecipes(data);
+      // 1. Prepare the payload
+      const payload = {
+        ...formData,
+        ingredients: formData.ingredients.split(',').map(i => i.trim()),
+        createdBy: currentUser?.username || 'Guest'
+      };
+
+      // 2. Call the Service to save to the backend (REST)
+      const newRecipe = await RecipeService.createRecipe(payload);
+      
+      // 3. Update the global state so the Home page shows the new recipe immediately
+      addRecipe(newRecipe);
+      
+      // 4. Navigate back home using your context's page state
+      setPage("home");
     } catch (error) {
-      console.error("Failed to load recipes:", error);
-    } finally {
-      setLoading(false);
+      console.error("Failed to save recipe:", error);
+      alert("Error saving recipe. Check your connection!");
     }
-  }, []);
-
-  const addRecipe = useCallback((newRecipe) => {
-    setRecipes([...recipes, newRecipe]);
-    setPage("home");
-  }, [recipes]);
-
-  const updateRecipeInList = useCallback((updatedRecipe) => {
-    setRecipes(recipes.map((r) =>
-      r.id === updatedRecipe.id ? updatedRecipe : r
-    ));
-    if (selectedRecipe?.id === updatedRecipe.id) {
-      setSelectedRecipe(updatedRecipe);
-    }
-    setPage("home");
-    setEditingRecipe(null);
-  }, [recipes, selectedRecipe]);
-
-  const removeRecipe = useCallback((id) => {
-    setRecipes(recipes.filter((r) => r.id !== id));
-    setSelectedRecipe(null);
-    setPage("home");
-  }, [recipes]);
-
-  // Authentication operations
-  const restoreSession = useCallback(async () => {
-    const user = await AuthService.getCurrentUser();
-    setCurrentUser(user);
-  }, []);
-
-  const registerUser = useCallback(async (username, password) => {
-    const user = await AuthService.register(username, password);
-    setCurrentUser(user);
-    setPage("home");
-    return user;
-  }, []);
-
-  const loginUser = useCallback(async (username, password) => {
-    const user = await AuthService.login(username, password);
-    setCurrentUser(user);
-    setPage("home");
-    return user;
-  }, []);
-
-  const logoutUser = useCallback(async () => {
-    await AuthService.logout();
-    setCurrentUser(null);
-    setPage("home");
-  }, []);
-
-  // Authorization check
-  const canManageRecipe = useCallback((recipe) => {
-    return RecipeService.canManageRecipe(currentUser, recipe);
-  }, [currentUser]);
-
-  const value = {
-    // State
-    recipes,
-    setRecipes,
-    currentUser,
-    setCurrentUser,
-    loading,
-    setLoading,
-    selectedRecipe,
-    setSelectedRecipe,
-    editingRecipe,
-    setEditingRecipe,
-    page,
-    setPage,
-    searchQuery,
-    setSearchQuery,
-
-    // Recipe operations
-    loadRecipes,
-    addRecipe,
-    updateRecipeInList,
-    removeRecipe,
-
-    // Auth operations
-    restoreSession,
-    registerUser,
-    loginUser,
-    logoutUser,
-
-    // Helpers
-    canManageRecipe
   };
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
-}
+  return (
+    <div className="add-recipe-container" style={{ padding: '20px' }}>
+      <h2>Add a New Recipe ✍️</h2>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <input 
+          type="text"
+          placeholder="Recipe Title" 
+          value={formData.title}
+          onChange={(e) => setFormData({...formData, title: e.target.value})} 
+          required 
+        />
+        <textarea 
+          placeholder="Description" 
+          value={formData.description}
+          onChange={(e) => setFormData({...formData, description: e.target.value})} 
+        />
+        <input 
+          type="text"
+          placeholder="Ingredients (comma separated)" 
+          value={formData.ingredients}
+          onChange={(e) => setFormData({...formData, ingredients: e.target.value})} 
+          required 
+        />
+        <textarea 
+          placeholder="Instructions" 
+          value={formData.instructions}
+          onChange={(e) => setFormData({...formData, instructions: e.target.value})} 
+          required 
+        />
+        <button type="submit" className="btn-primary">Save Recipe</button>
+        <button type="button" onClick={() => setPage("home")}>Cancel</button>
+      </form>
+    </div>
+  );
+};
 
-export function useAppContext() {
-  const context = React.useContext(AppContext);
-  if (!context) {
-    throw new Error("useAppContext must be used within AppProvider");
-  }
-  return context;
-}
+export default AddRecipe;
